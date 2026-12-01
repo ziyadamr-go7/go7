@@ -94,6 +94,51 @@ async function loadStandings(slug) {
     return { groups: [], unavailable: true, sample: false };
   }
 }
+// Egyptian Premier League via 365Scores: free, keyless, CORS-enabled public endpoint (competition 552).
+const EGY365_BASE = "https://webws.365scores.com/web/";
+const EGY365_Q = "?appTypeId=5&langId=1&competitions=552";
+async function loadEgypt365() {
+  try {
+    const d = await cachedJson("go7-egy365", 5 * 60e3, async () => {
+      const [st, cur] = await Promise.all([
+        fetchJson(EGY365_BASE + "standings/" + EGY365_Q),
+        fetchJson(EGY365_BASE + "games/current/" + EGY365_Q)
+      ]);
+      return { st, cur };
+    });
+    const block = ((d.st || {}).standings || [])[0] || {};
+    const entries = (block.rows || []).map(r => {
+      const c = r.competitor || {};
+      const gd = (r.goalsFor != null && r.goalsAgainst != null) ? (r.goalsFor - r.goalsAgainst) : "-";
+      return {
+        pos: r.position, id: c.id, team: c.name, logo: "",
+        p: r.gamePlayed, w: r.gamesWon, d: r.gamesDrawn, l: r.gamesLost,
+        gd: gd, pts: r.points != null ? Math.round(r.points) : "-"
+      };
+    });
+    const games = ((d.cur || {}).games || []).map(g => ({
+      home: (g.homeCompetitor || {}).name, away: (g.awayCompetitor || {}).name,
+      hs: (g.homeCompetitor || {}).score, as: (g.awayCompetitor || {}).score,
+      time: g.startTime, status: g.statusText
+    }));
+    if (!entries.length) throw new Error("empty");
+    const upcoming = games.filter(g => g.status !== "Ended")
+      .sort((a, b) => String(a.time).localeCompare(String(b.time))).slice(0, 8);
+    const results = games.filter(g => g.status === "Ended")
+      .sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 8);
+    return { groups: [{ name: "", entries }], upcoming, results, sample: false };
+  } catch (e) { return { unavailable: true }; }
+}
+function egyGameRow(g) {
+  const dt = g.time ? new Date(g.time) : null;
+  const when = dt ? dt.toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const mid = g.status === "Ended" ? (g.hs != null ? g.hs : "") + " - " + (g.as != null ? g.as : "") : when;
+  return `<div class="result-row" style="cursor:default">
+    <div class="result-team"><span class="tname">${esc(g.home)}</span></div>
+    <div class="result-score">${esc(mid)}</div>
+    <div class="result-team name-end"><span class="tname">${esc(g.away)}</span></div>
+  </div>`;
+}
 async function loadAfStandings() {
   if (!afKey()) return { groups: [], noKey: true, sample: false };
   try {
@@ -234,7 +279,7 @@ async function renderHome() {
       ${nt.next ? `<div class="lg-group-head" style="margin-top:0">${esc(t("egypt.next"))}</div>` + matchCard(nt.next, true) : ""}
       ${nt.last.length ? `<div class="lg-group-head">${esc(t("egypt.last"))}</div>` + nt.last.map(resultRow).join("") : ""}
       ${!nt.next && !nt.last.length ? `<div class="empty-note">${esc(t("error"))}</div>` : ""}
-      ${afKey() ? "" : `<div class="empty-note" data-go="egypt-setup" style="cursor:pointer">${esc(t("af.nokey"))}</div>`}
+      ${afKey() ? "" : `<div class="empty-note" style="cursor:default">${esc(State.lang === "ar" ? "الدوري المصري الممتاز: الجدول والمباريات في صفحة الدوريات." : "Egyptian Premier League: the table and fixtures are on the Leagues screen.")}</div>`}
     </div>
 
     <div class="section">
@@ -312,11 +357,17 @@ async function renderLeagues() {
   const head = `<div class="section"><div class="section-head"><div class="section-title">🏆 ${esc(t("sec.leagues"))}</div></div>${leagueChips(State.leagueSlug)}</div>`;
   v.innerHTML = head + `<div class="loading">${esc(t("loading"))}</div>`;
   if (State.leagueSlug === "af:233") {
-    const st = await loadAfStandings();
-    v.innerHTML = head + (
-      st.noKey ? `<div class="empty-note" data-go="egypt-setup" style="cursor:pointer">${esc(t("af.nokey"))}</div>` :
-      st.unavailable ? `<div class="err-note">${esc(t("error"))}</div>` :
-      st.groups.map(g => `<div class="table-card" style="margin-bottom:14px">${standingsTable(g, true)}</div>`).join(""));
+    const st = afKey() ? await loadAfStandings() : await loadEgypt365();
+    if (st.groups && st.groups.length) {
+      v.innerHTML = head +
+        st.groups.map(g => `<div class="table-card" style="margin-bottom:14px">${standingsTable(g, true)}</div>`).join("") +
+        ((st.upcoming && st.upcoming.length) ? `<div class="section"><div class="section-head"><div class="section-title">🗓️ ${esc(t("nav.matches"))}</div></div>${st.upcoming.map(egyGameRow).join("")}</div>` : "") +
+        ((st.results && st.results.length) ? `<div class="section"><div class="section-head"><div class="section-title">📊 ${esc(t("sec.results"))}</div></div>${st.results.map(egyGameRow).join("")}</div>` : "");
+      return;
+    }
+    v.innerHTML = head + (st.noKey
+      ? `<div class="empty-note" data-go="egypt-setup" style="cursor:pointer">${esc(t("af.nokey"))}</div>`
+      : `<div class="err-note">${esc(t("error"))}</div>`);
     return;
   }
   const st = await loadStandings(State.leagueSlug);

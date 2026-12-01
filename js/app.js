@@ -122,12 +122,12 @@ async function loadEgypt365() {
     const games = ((d.cur || {}).games || []).map(g => ({
       home: (g.homeCompetitor || {}).name, away: (g.awayCompetitor || {}).name,
       hs: (g.homeCompetitor || {}).score, as: (g.awayCompetitor || {}).score,
-      time: g.startTime, status: g.statusText
+      time: g.startTime, status: g.statusText, sg: g.statusGroup
     }));
     if (!entries.length) throw new Error("empty");
-    const upcoming = games.filter(g => g.status !== "Ended")
+    const upcoming = games.filter(g => g.sg !== 4)
       .sort((a, b) => String(a.time).localeCompare(String(b.time))).slice(0, 8);
-    const results = games.filter(g => g.status === "Ended")
+    const results = games.filter(g => g.sg === 4)
       .sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 8);
     return { groups: [{ name: "", entries }], upcoming, results, sample: false };
   } catch (e) { return { unavailable: true }; }
@@ -135,7 +135,7 @@ async function loadEgypt365() {
 function egyGameRow(g) {
   const dt = g.time ? new Date(g.time) : null;
   const when = dt ? dt.toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  const mid = g.status === "Ended" ? (g.hs != null ? g.hs : "") + " - " + (g.as != null ? g.as : "") : when;
+  const mid = g.sg === 4 ? (g.hs != null ? g.hs : "") + " - " + (g.as != null ? g.as : "") : when;
   return `<div class="result-row" style="cursor:default">
     <div class="result-team"><span class="tname">${esc(g.home)}</span></div>
     <div class="result-score">${esc(mid)}</div>

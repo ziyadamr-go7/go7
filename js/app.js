@@ -109,11 +109,13 @@ async function loadEgypt365() {
     const block = ((d.st || {}).standings || [])[0] || {};
     const entries = (block.rows || []).map(r => {
       const c = r.competitor || {};
-      const gd = (r.goalsFor != null && r.goalsAgainst != null) ? (r.goalsFor - r.goalsAgainst) : "-";
+      const diff = (r.ratio != null) ? r.ratio : ((r.for != null && r.against != null) ? r.for - r.against : null);
+      const gd = diff == null ? "-" : (diff > 0 ? "+" + diff : String(diff));
       return {
         pos: r.position, id: c.id, team: c.name, logo: "",
-        p: r.gamePlayed, w: r.gamesWon, d: r.gamesDrawn, l: r.gamesLost,
-        gd: gd, pts: r.points != null ? Math.round(r.points) : "-"
+        p: r.gamePlayed, w: r.gamesWon, d: (r.gamesEven != null ? r.gamesEven : (r.gamesDrawn != null ? r.gamesDrawn : 0)),
+        l: r.gamesLost, gd: gd,
+        pts: r.points != null ? Math.round(r.points) : "-"
       };
     });
     const games = ((d.cur || {}).games || []).map(g => ({

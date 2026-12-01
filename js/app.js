@@ -138,7 +138,7 @@ function egyGameRow(g) {
   const mid = g.sg === 4 ? (g.hs != null ? g.hs : "") + " - " + (g.as != null ? g.as : "") : when;
   return `<div class="result-row" style="cursor:default">
     <div class="result-team"><span class="tname">${esc(g.home)}</span></div>
-    <div class="result-score">${esc(mid)}</div>
+    <div class="result-score" dir="ltr">${esc(mid)}</div>
     <div class="result-team name-end"><span class="tname">${esc(g.away)}</span></div>
   </div>`;
 }
@@ -183,9 +183,9 @@ function matchCard(m, full) {
   const dt = m.date ? new Date(m.date) : null;
   const timeStr = dt ? dt.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "";
   let mid;
-  if (isLive) mid = `<div class="mscore">${esc(m.home.score ?? 0)} - ${esc(m.away.score ?? 0)}</div>`;
+  if (isLive) mid = `<div class="mscore" dir="ltr">${esc(m.home.score ?? 0)} - ${esc(m.away.score ?? 0)}</div>`;
   else if (isPre) mid = `<div class="mscore sched">${esc(timeStr)}</div>`;
-  else mid = `<div class="mscore">${esc(m.home.score ?? "")} - ${esc(m.away.score ?? "")}</div>`;
+  else mid = `<div class="mscore" dir="ltr">${esc(m.home.score ?? "")} - ${esc(m.away.score ?? "")}</div>`;
   const scorers = (side) => (side || []).slice(0, 3).map(g => `⚽ ${esc(g.who)} ${esc(g.min)}`).join("<br>");
   return `<div class="match-card${full ? " full" : ""}" data-match="${esc(m.slug)}|${esc(m.id)}">
     <div class="match-league"><span>${esc(m.leagueName)}</span>
@@ -221,7 +221,7 @@ function fixtureCard(m) {
 function resultRow(m) {
   return `<div class="result-row" data-match="${esc(m.slug)}|${esc(m.id)}">
     <div class="result-team">${m.home.logo ? `<img src="${esc(m.home.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}<span class="tname">${esc(m.home.name)}</span></div>
-    <div class="result-score">${esc(m.home.score ?? "")} - ${esc(m.away.score ?? "")} <span class="result-ft">${esc(m.statusShort || t("ft"))}</span></div>
+    <div class="result-score" dir="ltr">${esc(m.home.score ?? "")} - ${esc(m.away.score ?? "")} <span class="result-ft">${esc(m.statusShort || t("ft"))}</span></div>
     <div class="result-team name-end"><span class="tname">${esc(m.away.name)}</span>${m.away.logo ? `<img src="${esc(m.away.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}</div>
   </div>`;
 }

@@ -1,5 +1,5 @@
-const SHELL = "go7-shell-v1";
-const DATA = "go7-data-v1";
+const SHELL = "go7-shell-v2";
+const DATA = "go7-data-v2";
 const SHELL_FILES = [
   "./", "./index.html", "./css/styles.css",
   "./js/i18n.js", "./js/sample.js", "./js/api.js", "./js/app.js",

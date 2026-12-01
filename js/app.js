@@ -96,13 +96,14 @@ async function loadStandings(slug) {
 }
 // Egyptian Premier League via 365Scores: free, keyless, CORS-enabled public endpoint (competition 552).
 const EGY365_BASE = "https://webws.365scores.com/web/";
-const EGY365_Q = "?appTypeId=5&langId=1&competitions=552";
+const egy365Q = () => "?appTypeId=5&langId=" + (State.lang === "ar" ? 27 : 1) + "&competitions=552";
 async function loadEgypt365() {
   try {
-    const d = await cachedJson("go7-egy365", 5 * 60e3, async () => {
+    const q = egy365Q();
+    const d = await cachedJson("go7-egy365-" + State.lang, 5 * 60e3, async () => {
       const [st, cur] = await Promise.all([
-        fetchJson(EGY365_BASE + "standings/" + EGY365_Q),
-        fetchJson(EGY365_BASE + "games/current/" + EGY365_Q)
+        fetchJson(EGY365_BASE + "standings/" + q),
+        fetchJson(EGY365_BASE + "games/current/" + q)
       ]);
       return { st, cur };
     });

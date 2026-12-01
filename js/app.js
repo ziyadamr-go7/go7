@@ -22,6 +22,7 @@ function applyLang() {
   document.documentElement.dir = State.lang === "ar" ? "rtl" : "ltr";
   $("#lang-toggle").textContent = State.lang === "ar" ? "English" : "عربي";
   document.title = State.lang === "ar" ? "GO7 - نتائج الكورة مباشرة" : "GO7 - Live Football Scores";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
 }
 
 function saveFavs() { localStorage.setItem("go7-favs", JSON.stringify(State.favorites)); }
@@ -151,14 +152,18 @@ function matchCard(m, full) {
   </div>`;
 }
 
+function teamBadge(team) {
+  const initials = (team.name || "?").replace(/[^\p{L}\s]/gu, "").trim().split(/\s+/).slice(0, 3).map(w => w[0]).join("").toUpperCase().slice(0, 3);
+  return `<span class="logo-ph" style="width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#132c52;border:1px solid #24406b;color:#cfe0f5;font-size:10px;font-weight:800;letter-spacing:.5px">${esc(initials || "?")}</span>`;
+}
 function fixtureCard(m) {
   const dt = m.date ? new Date(m.date) : null;
   return `<div class="fixture-card" data-match="${esc(m.slug)}|${esc(m.id)}">
     <div class="fl">${esc(m.leagueName)}</div>
     <div class="fixture-teams">
-      ${m.home.logo ? `<img src="${esc(m.home.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
+      ${m.home.logo ? `<img src="${esc(m.home.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : teamBadge(m.home)}
       <span class="vs">×</span>
-      ${m.away.logo ? `<img src="${esc(m.away.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
+      ${m.away.logo ? `<img src="${esc(m.away.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : teamBadge(m.away)}
     </div>
     <div class="fixture-names">${esc(m.home.name)} × ${esc(m.away.name)}</div>
     <div class="fixture-time">${dt ? dt.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : ""}</div>
